@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="meta.title">LUMORA Prototype v2</title>
+  <style>
+    :root{
+      --bg:#0b0b0c;
+      --fg:rgba(255,255,255,0.94);
+      --muted:rgba(255,255,255,0.58);
+      --label:rgba(255,255,255,0.34);
+      --line:rgba(255,255,255,0.08);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+    body{overflow-x:hidden}
+    a,button{font:inherit;color:inherit}
+    button{background:none;border:none}
+    .header-shell{
+      position:absolute;
+      top:0; left:0; right:0;
+      z-index:99999;
+      pointer-events:none;
+    }
+    .header-inner{
+      pointer-events:auto;
+      max-width:1280px;
+      margin:0 auto;
+      padding:18px 24px;
+    }
+    .header-bar{
+      display:flex;justify-content:space-between;align-items:center;
+      padding:12px 8px;
+      letter-spacing:.25em;font-size:12px;color:rgba(255,255,255,.82);
+      background:rgba(11,11,12,.42);
+      backdrop-filter:blur(16px);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:999px;
+    }
+    .brand{font-size:16px; letter-spacing:.35em; padding-left:12px}
+    nav{display:flex;gap:32px;align-items:center}
+    .header-actions{display:flex; gap:10px; align-items:center}
+    .header-mini-btn{
+      position:relative; overflow:hidden;
+      padding:10px 16px; border-radius:999px; border:1px solid rgba(255,255,255,.12);
+      background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.02));
+      color:rgba(255,255,255,.72); font-size:11px; letter-spacing:.2em; cursor:pointer; white-space:nowrap;
+      backdrop-filter:blur(10px);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 0 0 rgba(255,255,255,0);
+      transition:
+        background .45s cubic-bezier(.22,1,.36,1),
+        border-color .45s cubic-bezier(.22,1,.36,1),
+        color .35s ease,
+        transform .45s cubic-bezier(.22,1,.36,1),
+        box-shadow .45s cubic-bezier(.22,1,.36,1);
+    }
+    .header-mini-btn::before{
+      content:""; position:absolute; inset:1px; border-radius:999px; pointer-events:none;
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0));
+      opacity:.45; transition:opacity .45s cubic-bezier(.22,1,.36,1);
+    }
+    .header-mini-btn::after{
+      content:""; position:absolute; left:50%; top:50%; width:110%; height:180%;
+      transform:translate(-50%,-50%) scale(.86); border-radius:999px; pointer-events:none;
+      background:radial-gradient(circle, rgba(255,255,255,.16), rgba(255,255,255,.04) 42%, transparent 72%);
+      filter:blur(14px); opacity:0;
+      transition:opacity .45s cubic-bezier(.22,1,.36,1), transform .55s cubic-bezier(.22,1,.36,1);
+    }
+    .header-mini-btn.secondary{background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.02)); color:rgba(255,255,255,.72)}
+    .header-mini-btn:hover,.header-mini-btn:focus-visible,.header-mini-btn.active{
+      background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.08));
+      border-color:rgba(255,255,255,.24); color:rgba(255,255,255,.98); transform:translateY(-3px) scale(1.015);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.14),
+        0 10px 24px rgba(0,0,0,.22),
+        0 0 0 1px rgba(255,255,255,.03),
+        0 0 26px rgba(255,255,255,.08);
+    }
+    .header-mini-btn:hover::before,.header-mini-btn:focus-visible::before,.header-mini-btn.active::before{
+      opacity:.9;
+    }
+    .header-mini-btn:hover::after,.header-mini-btn:focus-visible::after,.header-mini-btn.active::after{
+      opacity:1; transform:translate(-50%,-50%) scale(1);
+    }
+    .nav-link{
+      cursor:pointer; opacity:.72; position:relative; transition:opacity .3s ease;
+    }
+    .nav-link:hover,.nav-link.active{opacity:1}
+    .nav-link::after{
+      content:""; position:absolute; left:0; bottom:-6px; width:0; height:1px;
+      background:rgba(255,255,255,.55); transition:width .35s ease;
+    }
+    .nav-link:hover::after,.nav-link.active::after{width:100%}
+    .lang{position:relative; padding-right:12px}
+    .lang-btn{
+      cursor:pointer; letter-spacing:.18em; opacity:.72; display:flex; align-items:center; gap:10px;
+      text-transform:uppercase;
+    }
+    .lang-btn::after{
+      content:""; width:8px; height:8px; border-right:1px solid rgba(255,255,255,.68); border-bottom:1px solid rgba(255,255,255,.68);
+      transform:rotate(45deg) translateY(-1px); transition:transform .2s ease;
+    }
+    .lang.open .lang-btn::after{transform:rotate(225deg) translateY(-1px)}
+    .lang-menu{
+      position:absolute; right:0; top:34px; width:176px; padding:12px;
+      border-radius:14px; background:rgba(0,0,0,.82); backdrop-filter:blur(18px);
+      border:1px solid rgba(255,255,255,.06);
+      opacity:0; pointer-events:none; transition:opacity .2s ease; line-height:1.9;
+    }
+    .lang.open .lang-menu,.lang:hover .lang-menu{opacity:1; pointer-events:auto}
+    .lang-option{
+      width:100%; display:block; text-align:left; padding:8px 10px; border-radius:10px; cursor:pointer;
+      opacity:.74; transition:background .2s ease, opacity .2s ease;
+    }
+    .lang-option:hover,.lang-option.active{
+      opacity:1; background:rgba(255,255,255,.08);
+    }
+    .page{display:none; min-height:100vh; padding-top:110px}
+    .page.active{display:block}
+    .container{max-width:1280px; margin:0 auto; padding:0 32px}
+    .hero{
+      position:relative; overflow:hidden; min-height:92vh;
+      display:flex; align-items:center; justify-content:center; text-align:center;
+    }
+    .hero::before{
+      content:""; position:absolute; inset:0;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(120,120,120,.22), transparent 32%),
+        radial-gradient(circle at 20% 70%, rgba(80,80,80,.18), transparent 28%),
+        linear-gradient(to bottom, #141416, #0b0b0c 55%, #090909);
+      z-index:0;
+    }
+    .hero-overlay{
+      position:absolute; inset:0; z-index:0;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(255,255,255,.05), transparent 40%),
+        radial-gradient(circle at 70% 60%, rgba(255,255,255,.03), transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(255,255,255,.04), transparent 40%);
+      opacity:.9;
+    }
+    .glow{
+      position:absolute; width:420px; height:420px; border-radius:999px;
+      background:radial-gradient(circle, rgba(255,255,255,.08), transparent 60%);
+      filter:blur(80px); pointer-events:none; mix-blend-mode:screen; z-index:1;
+      transform:translate(8vw,6vh); transition:transform .9s ease-out;
+    }
+    .hero-content{position:relative; z-index:2; max-width:1200px; padding:0 32px}
+    .eyebrow{font-size:12px; letter-spacing:.35em; color:var(--label)}
+    .title{font-size:110px; font-weight:300; letter-spacing:.32em; line-height:.92; margin:24px 0 0}
+    .subtitle{max-width:640px; margin:32px auto 0; color:var(--muted); line-height:1.8}
+    .btn-row{display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:48px}
+    .btn{
+      padding:14px 28px; border-radius:999px; cursor:pointer; letter-spacing:.25em; font-size:12px;
+      border:1px solid rgba(255,255,255,.15); background:rgba(255,255,255,.1); color:white;
+      backdrop-filter:blur(10px)
+    }
+    .btn.secondary{background:transparent;color:rgba(255,255,255,.75);border-color:rgba(255,255,255,.10)}
+    .note{
+      max-width:760px; margin:96px auto 0; padding:24px 0; text-align:left;
+      display:grid; grid-template-columns:1fr 1fr; gap:24px;
+    }
+    .h2{font-size:32px; font-weight:300; line-height:1.2; color:var(--fg); margin:12px 0 0}
+    .copy{color:var(--muted); line-height:1.9}
+    .section{padding:96px 0}
+    .section-head{display:flex; justify-content:space-between; gap:24px; align-items:end; margin-bottom:40px}
+    .section-title{font-size:40px; font-weight:300; color:var(--fg); margin:12px 0 0}
+    .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:24px}
+    .grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:20px}
+    .card{padding:24px; transition:transform .35s ease,opacity .35s ease}
+    .card:hover{transform:translateY(-2px); opacity:.95}
+    .thumb{height:224px; border-radius:22px; background:linear-gradient(180deg,#111113,#0a0a0c)}
+    .thumb.tall{height:256px}
+    .thumb.small{height:160px}
+    .card h4,.product-name{font-size:22px; font-weight:300; color:var(--fg); margin:20px 0 0}
+    .product-name{font-size:20px}
+    .small{font-size:14px}
+    .muted{color:var(--muted)}
+    .label{color:var(--label); letter-spacing:.35em; font-size:12px}
+    .split{display:grid; grid-template-columns:1.35fr .9fr; gap:40px; align-items:center}
+    .split2{display:grid; grid-template-columns:.95fr 1.2fr; gap:40px; align-items:center}
+    .archive-block{padding:32px 40px}
+    .footer{border-top:1px solid var(--line); padding:40px 32px; color:rgba(255,255,255,.45)}
+    .footer-inner{max-width:1280px; margin:0 auto; display:flex; justify-content:space-between; gap:16px; align-items:center}
+    .footer-links{display:flex; gap:24px; letter-spacing:.18em}
+    .subpage{padding:144px 32px 112px; max-width:1280px; margin:0 auto}
+    .subpage-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:32px}
+    .swatch-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:32px}
+    .about-grid{display:grid; grid-template-columns:.95fr 1.2fr; gap:48px}
+    .contact-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:40px}
+    .cta-row{display:flex; gap:16px; flex-wrap:wrap; margin-top:32px}
+    .auth-layout{display:grid; grid-template-columns:1.05fr .95fr; gap:36px; align-items:stretch}
+    .checkout-layout{display:grid; grid-template-columns:1.15fr .85fr; gap:36px; align-items:start}
+    .feature-panel,.form-panel,.summary-panel{
+      position:relative; overflow:hidden; border-radius:30px; border:1px solid rgba(255,255,255,.08);
+      background:
+        radial-gradient(circle at top left, rgba(255,255,255,.07), transparent 38%),
+        linear-gradient(180deg, rgba(20,20,23,.95), rgba(10,10,12,.96));
+      padding:36px;
+    }
+    .feature-panel::before,.form-panel::before,.summary-panel::before{
+      content:""; position:absolute; inset:-20% auto auto -10%; width:220px; height:220px; border-radius:999px;
+      background:radial-gradient(circle, rgba(255,255,255,.08), transparent 68%); filter:blur(18px); pointer-events:none;
+    }
+    .feature-panel > *, .form-panel > *, .summary-panel > *{position:relative; z-index:1}
+    .panel-kicker{font-size:12px; letter-spacing:.34em; color:var(--label)}
+    .panel-title{font-size:44px; font-weight:300; line-height:1.06; margin:18px 0 0}
+    .panel-copy{max-width:540px; color:var(--muted); line-height:1.9; margin-top:22px}
+    .benefit-list,.trust-list,.summary-list{display:grid; gap:16px; margin-top:34px}
+    .benefit-item,.trust-item,.summary-box{
+      display:grid; gap:8px; padding:18px 20px; border-radius:20px; border:1px solid rgba(255,255,255,.07);
+      background:rgba(255,255,255,.03);
+    }
+    .benefit-item strong,.summary-box strong{font-size:15px; font-weight:500; letter-spacing:.06em}
+    .benefit-item span,.trust-item span,.summary-box span{color:var(--muted); line-height:1.7}
+    .form-panel h3,.summary-panel h3{font-size:28px; font-weight:300; margin:0}
+    .form-copy{color:var(--muted); line-height:1.8; margin:14px 0 0}
+    .form-stack{display:grid; gap:18px; margin-top:28px}
+    .field-grid{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px}
+    .field{display:grid; gap:10px}
+    .field.full{grid-column:1 / -1}
+    .field-label{font-size:12px; letter-spacing:.28em; color:var(--label)}
+    .field-control{
+      width:100%; border:1px solid rgba(255,255,255,.1); border-radius:18px; padding:15px 18px;
+      background:rgba(255,255,255,.05); color:var(--fg); outline:none; transition:border-color .25s ease, background .25s ease;
+    }
+    .field-control:focus{border-color:rgba(255,255,255,.26); background:rgba(255,255,255,.08)}
+    .field-control::placeholder{color:rgba(255,255,255,.34)}
+    select.field-control{appearance:none}
+    .field-message{min-height:18px; font-size:12px; color:rgba(255,255,255,.34); letter-spacing:.04em}
+    .field.is-invalid .field-control{border-color:rgba(255,177,177,.58); background:rgba(104,27,27,.16)}
+    .field.is-invalid .field-message{color:rgba(255,191,191,.88)}
+    .field.is-valid .field-control{border-color:rgba(204,234,214,.38); background:rgba(36,65,45,.16)}
+    .field.is-valid .field-message{color:rgba(212,239,220,.74)}
+    .inline-meta{display:flex; justify-content:space-between; gap:16px; align-items:center; flex-wrap:wrap}
+    .checkline{display:flex; align-items:center; gap:12px; color:var(--muted); font-size:14px}
+    .checkline input{accent-color:#f3eee6}
+    .text-link{color:rgba(255,255,255,.78); text-decoration:none; letter-spacing:.16em; font-size:12px}
+    .divider-line{display:flex; align-items:center; gap:16px; color:var(--label); letter-spacing:.28em; font-size:11px; margin:6px 0}
+    .divider-line::before,.divider-line::after{content:""; flex:1; height:1px; background:rgba(255,255,255,.08)}
+    .ghost-row{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px}
+    .ghost-btn{
+      padding:14px 18px; border-radius:18px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03);
+      color:var(--fg); letter-spacing:.18em; font-size:12px; cursor:pointer;
+    }
+    .microcopy{color:var(--muted); line-height:1.8; font-size:13px}
+    .summary-panel{display:grid; gap:24px}
+    .summary-head{display:flex; justify-content:space-between; gap:16px; align-items:start}
+    .badge{
+      display:inline-flex; align-items:center; padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.1);
+      color:rgba(255,255,255,.72); background:rgba(255,255,255,.04); font-size:11px; letter-spacing:.24em;
+    }
+    .order-line,.summary-total{display:flex; justify-content:space-between; gap:16px; align-items:center}
+    .order-line{color:var(--muted); font-size:14px}
+    .summary-total{padding-top:18px; border-top:1px solid rgba(255,255,255,.08); font-size:20px; color:var(--fg)}
+    .payment-methods{display:grid; gap:12px}
+    .pay-option{
+      display:flex; justify-content:space-between; gap:16px; align-items:center; padding:15px 18px; border-radius:18px;
+      border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.04); color:var(--fg);
+    }
+    .pay-option small{color:var(--muted); letter-spacing:.18em}
+    .mini-note{padding:18px 20px; border-radius:20px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.025)}
+    .process-strip,.status-banner,.account-strip{
+      display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;
+      padding:16px 18px; border-radius:18px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.03);
+    }
+    .process-strip{margin-top:26px}
+    .process-step{
+      display:flex; align-items:center; gap:12px; color:var(--muted); font-size:13px; letter-spacing:.08em;
+    }
+    .process-step b{
+      width:28px; height:28px; border-radius:999px; display:grid; place-items:center; font-size:11px;
+      border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.04); color:var(--fg); font-weight:500;
+    }
+    .process-step.active{color:var(--fg)}
+    .process-step.active b{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.2)}
+    .status-banner{
+      display:none; margin-top:22px; color:var(--fg);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+    }
+    .status-banner.show{display:flex}
+    .status-banner.success{border-color:rgba(188,231,203,.24); background:rgba(35,68,45,.22)}
+    .status-banner.error{border-color:rgba(236,181,181,.18); background:rgba(86,30,30,.22)}
+    .status-copy{color:var(--muted); line-height:1.7; font-size:13px}
+    .btn.is-loading{pointer-events:none; opacity:.92; position:relative}
+    .btn.is-loading::after{
+      content:""; width:14px; height:14px; margin-left:10px; border-radius:999px; display:inline-block;
+      border:2px solid rgba(255,255,255,.26); border-top-color:rgba(255,255,255,.9); animation:spin .8s linear infinite; vertical-align:middle;
+    }
+    .auth-form-actions{display:grid; gap:12px}
+    .auth-secondary{display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; align-items:center}
+    .account-layout{display:grid; gap:28px}
+    .account-hero{
+      position:relative; overflow:hidden; padding:36px; border-radius:32px; border:1px solid rgba(255,255,255,.08);
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255,255,255,.08), transparent 32%),
+        radial-gradient(circle at 80% 30%, rgba(255,255,255,.05), transparent 30%),
+        linear-gradient(160deg, rgba(18,18,21,.98), rgba(9,9,11,.96));
+    }
+    .account-hero::before{
+      content:""; position:absolute; right:-80px; top:-40px; width:240px; height:240px; border-radius:999px;
+      background:radial-gradient(circle, rgba(255,255,255,.08), transparent 68%); filter:blur(8px);
+    }
+    .account-hero > *{position:relative; z-index:1}
+    .account-title{font-size:48px; font-weight:300; margin:16px 0 0; line-height:1.02}
+    .account-grid{display:grid; grid-template-columns:1.2fr .8fr; gap:24px}
+    .dashboard-card{
+      border-radius:26px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.03); padding:28px;
+    }
+    .dashboard-card h3{margin:0; font-size:26px; font-weight:300}
+    .card-stack,.palette-list,.order-list,.stat-grid{display:grid; gap:14px; margin-top:22px}
+    .palette-item,.order-item,.stat-item{
+      display:flex; justify-content:space-between; gap:16px; align-items:flex-start; padding:16px 18px;
+      border-radius:18px; border:1px solid rgba(255,255,255,.07); background:rgba(255,255,255,.025);
+    }
+    .palette-item b,.order-item b,.stat-item b{font-size:14px; font-weight:500; letter-spacing:.06em}
+    .palette-item span,.order-item span,.stat-item span{color:var(--muted); line-height:1.7; font-size:13px}
+    .success-layout{display:grid; grid-template-columns:.95fr 1.05fr; gap:32px; align-items:stretch}
+    .success-visual{
+      position:relative; display:grid; place-items:center; min-height:420px; border-radius:32px; border:1px solid rgba(255,255,255,.08);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,.09), transparent 24%),
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,.06), transparent 48%),
+        linear-gradient(180deg, rgba(20,20,23,.95), rgba(10,10,12,.96));
+      overflow:hidden;
+    }
+    .success-visual::before,.success-visual::after{
+      content:""; position:absolute; border-radius:999px; border:1px solid rgba(255,255,255,.08);
+    }
+    .success-visual::before{width:220px; height:220px}
+    .success-visual::after{width:320px; height:320px; opacity:.5}
+    .success-mark{
+      width:108px; height:108px; border-radius:999px; display:grid; place-items:center; font-size:44px;
+      border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.1); box-shadow:0 0 40px rgba(255,255,255,.1);
+    }
+    .success-copy{display:grid; gap:18px; align-content:start}
+    .success-copy h2{font-size:46px; font-weight:300; line-height:1.04; margin:0}
+    .success-meta{display:grid; gap:14px; margin-top:12px}
+    .success-stat{
+      display:flex; justify-content:space-between; gap:16px; padding:16px 18px; border-radius:18px;
+      background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08);
+    }
+    .success-stat span{color:var(--muted)}
+    .helper-note{margin-top:4px; font-size:12px; color:var(--label); letter-spacing:.18em}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .fade-up{opacity:0; transform:translateY(20px); animation:fadeUp 1.2s ease forwards}
+    .fade-up.delay-1{animation-delay:.18s}
+    .fade-up.delay-2{animation-delay:.36s}
+    .reveal{opacity:0; transform:translateY(26px); transition:opacity 1s ease, transform 1s ease}
+    .reveal.in-view{opacity:1; transform:translateY(0)}
+    .stagger-1{transition-delay:.12s}
+    .stagger-2{transition-delay:.24s}
+    .stagger-3{transition-delay:.36s}
+    .stagger-4{transition-delay:.48s}
+    .stagger-5{transition-delay:.6s}
+    .stagger-6{transition-delay:.72s}
+    .subpage-intro{margin-bottom:48px}
+    @keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+    @media (max-width: 900px){
+      nav{display:none}
+      .title{font-size:64px}
+      .note,.split,.split2,.grid3,.grid4,.subpage-grid,.swatch-grid,.about-grid,.contact-grid,.auth-layout,.checkout-layout,.account-grid,.success-layout,.field-grid,.ghost-row,.section-head,.footer-inner{grid-template-columns:1fr;display:grid}
+      .section-head{align-items:start}
+      .footer-inner{gap:20px}
+      .header-inner,.container,.subpage,.footer{padding-left:20px;padding-right:20px}
+      .header-bar{border-radius:22px}
+      .feature-panel,.form-panel,.summary-panel{padding:24px}
+      .panel-title{font-size:34px}
+      .header-actions{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="header-shell">
+    <div class="header-inner">
+      <div class="header-bar">
+        <div class="brand">LUMORA</div>
+        <div style="display:flex; align-items:center; gap:32px;">
+          <nav id="nav"></nav>
+          <div class="header-actions">
+            <button class="header-mini-btn secondary" type="button" data-target="login" data-i18n="nav.login">LOGIN</button>
+            <button class="header-mini-btn" type="button" data-target="checkout" data-i18n="nav.checkout">CHECKOUT</button>
+          </div>
+          <div class="lang">
+            <button class="lang-btn" type="button" aria-expanded="false">LANGUAGE</button>
+            <div class="lang-menu">
+              <button class="lang-option active" type="button" data-lang="en">English</button>
+              <button class="lang-option" type="button" data-lang="it">Italiano</button>
+              <button class="lang-option" type="button" data-lang="ja">日本語</button>
+              <button class="lang-option" type="button" data-lang="de">Deutsch</button>
+              <button class="lang-option" type="button" data-lang="fr">Français</button>
+              <button class="lang-option" type="button" data-lang="es">Español</button>
+              <button class="lang-option" type="button" data-lang="zh">中文</button>
+              <button class="lang-option" type="button" data-lang="ru">Русский</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="home" class="page active" data-nav-i18n="nav.home" data-nav-default="HOME">
+    <div class="hero">
+      <div class="glow" id="glow"></div>
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <div class="eyebrow fade-up" data-i18n="home.eyebrow">FINE WATERCOLORS</div>
+        <h1 class="title fade-up delay-1">LUMORA</h1>
+        <p class="subtitle fade-up delay-2" data-i18n="home.subtitle">Subtle pigments shaped by stillness, atmosphere, and restrained expression.</p>
+        <div class="btn-row fade-up delay-2">
+          <button class="btn" type="button" data-target="colors" data-i18n="home.explore">EXPLORE COLORS</button>
+          <button class="btn secondary" type="button" data-target="products" data-i18n="home.viewProducts">VIEW PRODUCTS</button>
+        </div>
+        <div class="note fade-up delay-2">
+          <div><div class="label" data-i18n="home.brandNoteLabel">BRAND NOTE</div><div class="h2" data-i18n="home.brandNoteTitle">Minimal color, quiet atmosphere.</div></div>
+          <div class="copy" data-i18n="home.brandNoteCopy">LUMORA explores restrained watercolor tones inspired by silence, space, and subtle emotion.</div>
+        </div>
+      </div>
+    </div>
+
+    <main class="container">
+      <section class="section reveal">
+        <div class="section-head">
+          <div><div class="label" data-i18n="home.collectionsLabel">COLLECTIONS</div><div class="section-title" data-i18n="home.collectionsTitle">Featured Collections</div></div>
+          <p class="muted small" style="max-width:520px; line-height:1.8;" data-i18n="home.collectionsIntro">Three restrained color directions designed for artists who prefer depth over excess.</p>
+        </div>
+        <div class="grid3">
+          <div class="card"><div class="thumb"></div><h4 data-i18n="home.collectionMistTitle">Mist Series</h4><p class="muted small" data-i18n="home.collectionMistCopy">Cool, quiet tones with fog-like softness.</p></div>
+          <div class="card"><div class="thumb"></div><h4 data-i18n="home.collectionEarthTitle">Earth Series</h4><p class="muted small" data-i18n="home.collectionEarthCopy">Muted neutrals shaped by mineral depth.</p></div>
+          <div class="card"><div class="thumb"></div><h4 data-i18n="home.collectionNightTitle">Night Series</h4><p class="muted small" data-i18n="home.collectionNightCopy">Dark, restrained pigments with cinematic mood.</p></div>
+        </div>
+      </section>
+
+      <section class="section split reveal">
+        <div class="archive-block">
+          <div class="grid4">
+            <div><div class="thumb small"></div><p class="muted small" data-i18n="colors.mistBlue">Mist Blue</p></div>
+            <div><div class="thumb small"></div><p class="muted small" data-i18n="colors.ashGrey">Ash Grey</p></div>
+            <div><div class="thumb small"></div><p class="muted small" data-i18n="colors.dustRose">Dust Rose</p></div>
+            <div><div class="thumb small"></div><p class="muted small" data-i18n="colors.mossShadow">Moss Shadow</p></div>
+          </div>
+        </div>
+        <div>
+          <div class="label" data-i18n="home.colorStudyLabel">COLOR STUDY</div>
+          <div class="section-title" data-i18n="home.colorStudyTitle">Watercolor tones presented like an archive.</div>
+          <p class="muted" style="line-height:1.9; max-width:520px;" data-i18n="home.colorStudyCopy">Swatches, texture, and pigment identity are arranged with the same restraint as the brand itself - clean, quiet, and precise.</p>
+          <button class="btn secondary" type="button" data-target="colors" data-i18n="home.viewAllColors" style="margin-top:28px;">VIEW ALL COLORS</button>
+        </div>
+      </section>
+
+      <section class="section split2 reveal">
+        <div>
+          <div class="label" data-i18n="home.aboutLabel">ABOUT LUMORA</div>
+          <div class="section-title" data-i18n="home.aboutTitle">Created for artists who seek quiet intensity.</div>
+          <p class="muted" style="line-height:1.9; max-width:520px;" data-i18n="home.aboutCopy">Each shade is designed to hold atmosphere, memory, and restraint - turning color into something subtle, tactile, and emotionally present.</p>
+        </div>
+        <div class="thumb" style="height:340px;"></div>
+      </section>
+
+      <section class="section reveal">
+        <div class="section-head"><div><div class="label" data-i18n="home.shopLabel">SHOP</div><div class="section-title" data-i18n="home.shopTitle">Selected Pigments</div></div></div>
+        <div class="grid3">
+          <div class="card"><div class="thumb"></div><div style="display:flex;justify-content:space-between;gap:16px;"><div><div class="product-name" data-i18n="products.singlePigmentSet.name">Single Pigment Set</div><p class="muted small" data-i18n="products.singlePigmentSet.desc">Handcrafted watercolor set</p></div><div class="muted small">EUR 18</div></div></div>
+          <div class="card"><div class="thumb"></div><div style="display:flex;justify-content:space-between;gap:16px;"><div><div class="product-name" data-i18n="products.quietTonesBox.name">Quiet Tones Box</div><p class="muted small" data-i18n="products.quietTonesBox.desc">Muted palette selection</p></div><div class="muted small">EUR 42</div></div></div>
+          <div class="card"><div class="thumb"></div><div style="display:flex;justify-content:space-between;gap:16px;"><div><div class="product-name" data-i18n="products.nightSeriesTrio.name">Night Series Trio</div><p class="muted small" data-i18n="products.nightSeriesTrio.desc">Dark restrained tones</p></div><div class="muted small">EUR 36</div></div></div>
+        </div>
+        <div class="cta-row">
+          <button class="btn" type="button" data-target="login" data-i18n="home.memberLogin">MEMBER LOGIN</button>
+          <button class="btn secondary" type="button" data-target="checkout" data-i18n="home.checkoutDemo">CHECKOUT DEMO</button>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <section id="products" class="page" data-nav-i18n="nav.products" data-nav-default="PRODUCTS">
+    <main class="subpage">
+      <div class="subpage-intro">
+        <div class="label reveal" data-i18n="productsPage.label">PRODUCTS</div>
+        <div class="section-title reveal stagger-1" style="font-size:56px;" data-i18n="productsPage.title">Selected Pigments</div>
+        <p class="muted reveal stagger-2" style="max-width:700px; line-height:1.9; margin-bottom:0;" data-i18n="productsPage.intro">A curated range of handcrafted watercolors shaped by restraint, softness, and tonal depth.</p>
+      </div>
+      <div class="subpage-grid">
+        <div class="card reveal stagger-1"><div class="thumb tall"></div><div style="display:flex;justify-content:space-between;gap:16px;"><div><div class="product-name" data-i18n="products.singlePigmentSet.name">Single Pigment Set</div><p class="muted small" data-i18n="products.singlePigmentSet.desc">Handcrafted watercolor set</p></div><div class="muted small">EUR 18</div></div></div>
+        <div class="card reveal stagger-2"><div class="thumb tall"></div><div style="display:flex;justify-content:space-between;gap:16px;"><div><div class="product-name" data-i18n="products.quietTonesBox.name">Quiet Tones Box</div><p class="muted small" data-i18n="products.quietTonesBox.desc">Muted palette selection</p></div><div class="muted small">EUR 42</div></div></div>
+        <div class="card reveal stagger-3"><div class="thumb tall"></div><div style="display:flex;justify-content:space-between;gap:16px;"><div><div class="product-name" data-i18n="products.nightSeriesTrio.name">Night Series Trio</div><p class="muted small" data-i18n="products.nightSeriesTrio.desc">Dark restrained tones</p></div><div class="muted small">EUR 36</div></div></div>
+        <div class="card reveal stagger-4"><div class="thumb tall"></div><div style="display:flex;justify-content:space-between;gap:16px;"><div><div class="product-name" data-i18n="products.mineralStudySet.name">Mineral Study Set</div><p class="muted small" data-i18n="products.mineralStudySet.desc">Earth-led palette</p></div><div class="muted small">EUR 48</div></div></div>
+        <div class="card reveal stagger-5"><div class="thumb tall"></div><div style="display:flex;justify-content:space-between;gap:16px;"><div><div class="product-name" data-i18n="products.studioEssentials.name">Studio Essentials</div><p class="muted small" data-i18n="products.studioEssentials.desc">Core colors for daily use</p></div><div class="muted small">EUR 64</div></div></div>
+        <div class="card reveal stagger-6"><div class="thumb tall"></div><div style="display:flex;justify-content:space-between;gap:16px;"><div><div class="product-name" data-i18n="products.atmosphereSix.name">Atmosphere Six</div><p class="muted small" data-i18n="products.atmosphereSix.desc">Curated signature collection</p></div><div class="muted small">EUR 72</div></div></div>
+      </div>
+      <div class="cta-row reveal stagger-3">
+        <button class="btn" type="button" data-target="checkout" data-i18n="productsPage.checkoutCta">PROCEED TO CHECKOUT</button>
+        <button class="btn secondary" type="button" data-target="login" data-i18n="productsPage.loginCta">SIGN IN TO ACCOUNT</button>
+      </div>
+    </main>
+  </section>
+  <section id="colors" class="page" data-nav-i18n="nav.colors" data-nav-default="COLORS">
+    <main class="subpage">
+      <div class="subpage-intro">
+        <div class="label reveal" data-i18n="colorsPage.label">COLORS</div>
+        <div class="section-title reveal stagger-1" style="font-size:56px;" data-i18n="colorsPage.title">Color Study</div>
+        <p class="muted reveal stagger-2" style="max-width:700px; line-height:1.9; margin-bottom:0;" data-i18n="colorsPage.intro">Swatches arranged as an archive of quiet tones, restrained chroma, and atmospheric pigment identity.</p>
+      </div>
+      <div class="swatch-grid">
+        <div class="reveal stagger-1"><div class="thumb tall"></div><p class="muted small" data-i18n="colors.mistBlue">Mist Blue</p></div>
+        <div class="reveal stagger-2"><div class="thumb tall"></div><p class="muted small" data-i18n="colors.ashGrey">Ash Grey</p></div>
+        <div class="reveal stagger-3"><div class="thumb tall"></div><p class="muted small" data-i18n="colors.dustRose">Dust Rose</p></div>
+        <div class="reveal stagger-4"><div class="thumb tall"></div><p class="muted small" data-i18n="colors.mossShadow">Moss Shadow</p></div>
+        <div class="reveal stagger-2"><div class="thumb tall"></div><p class="muted small" data-i18n="colors.stoneBeige">Stone Beige</p></div>
+        <div class="reveal stagger-3"><div class="thumb tall"></div><p class="muted small" data-i18n="colors.quietOlive">Quiet Olive</p></div>
+        <div class="reveal stagger-4"><div class="thumb tall"></div><p class="muted small" data-i18n="colors.fadedPlum">Faded Plum</p></div>
+        <div class="reveal stagger-5"><div class="thumb tall"></div><p class="muted small" data-i18n="colors.nightSlate">Night Slate</p></div>
+      </div>
+    </main>
+  </section>
+  <section id="about" class="page" data-nav-i18n="nav.about" data-nav-default="ABOUT">
+    <main class="subpage">
+      <div class="about-grid">
+        <div class="reveal">
+          <div class="label" data-i18n="aboutPage.label">ABOUT</div>
+          <div class="section-title" style="font-size:56px;" data-i18n="aboutPage.title">A brand built on quiet intensity.</div>
+        </div>
+        <div class="reveal stagger-2">
+          <p class="muted" style="line-height:2;" data-i18n="aboutPage.p1">LUMORA is a watercolor brand focused on subtle tones, calm structure, and refined material presence. Each palette is developed to feel measured rather than excessive, giving artists a restrained language of color for atmosphere-led work.</p>
+          <p class="muted" style="line-height:2; margin-top:28px;" data-i18n="aboutPage.p2">The brand moves between silence and expression: soft neutrals, low-saturation chroma, mineral depth, and controlled luminosity. The result is a collection designed for artists who want precision, mood, and tactile nuance.</p>
+        </div>
+      </div>
+    </main>
+  </section>
+  <section id="contact" class="page" data-nav-i18n="nav.contact" data-nav-default="CONTACT">
+    <main class="subpage">
+      <div class="subpage-intro">
+        <div class="label reveal" data-i18n="contactPage.label">CONTACT</div>
+        <div class="section-title reveal stagger-1" style="font-size:56px;" data-i18n="contactPage.title">Get in touch</div>
+        <p class="muted reveal stagger-2" style="max-width:700px; line-height:1.9; margin-bottom:0;" data-i18n="contactPage.intro">For stockists, collaborations, custom sets, and product inquiries.</p>
+      </div>
+      <div class="contact-grid">
+        <div class="reveal stagger-1"><div class="label" style="letter-spacing:.25em" data-i18n="contactPage.emailLabel">EMAIL</div><p style="font-size:22px; color:var(--fg)">studio@lumora.com</p></div>
+        <div class="reveal stagger-2"><div class="label" style="letter-spacing:.25em" data-i18n="contactPage.instagramLabel">INSTAGRAM</div><p style="font-size:22px; color:var(--fg)">@lumora.colors</p></div>
+        <div class="reveal stagger-3"><div class="label" style="letter-spacing:.25em" data-i18n="contactPage.inquiryLabel">INQUIRY</div><p style="font-size:22px; color:var(--fg)" data-i18n="contactPage.inquiryValue">Wholesale / Press / Custom</p></div>
+      </div>
+    </main>
+  </section>
+  <section id="login" class="page" data-nav-i18n="nav.login" data-nav-default="LOGIN" data-nav-hidden="true">
+    <main class="subpage">
+      <div class="auth-layout">
+        <section class="feature-panel reveal">
+          <div class="panel-kicker" data-i18n="loginPage.label">MEMBER ACCESS</div>
+          <h2 class="panel-title" data-i18n="loginPage.title">Return to your studio quietly.</h2>
+          <p class="panel-copy" data-i18n="loginPage.intro">Sign in to review saved palettes, reorder pigments, and keep your private collection notes in one calm, structured place.</p>
+          <div class="process-strip reveal stagger-1">
+            <div class="process-step active"><b>01</b><span data-i18n="loginPage.stepAccess">Access</span></div>
+            <div class="process-step"><b>02</b><span data-i18n="loginPage.stepStudio">Studio</span></div>
+            <div class="process-step"><b>03</b><span data-i18n="loginPage.stepCollect">Collect</span></div>
+          </div>
+          <div class="benefit-list">
+            <div class="benefit-item reveal stagger-1">
+              <strong data-i18n="loginPage.benefit1Title">Saved palettes</strong>
+              <span data-i18n="loginPage.benefit1Copy">Keep preferred color sets, reference swatches, and product history ready for your next session.</span>
+            </div>
+            <div class="benefit-item reveal stagger-2">
+              <strong data-i18n="loginPage.benefit2Title">Studio orders</strong>
+              <span data-i18n="loginPage.benefit2Copy">Track shipments, restock essential pigments, and review invoices with a softer, editorial interface.</span>
+            </div>
+            <div class="benefit-item reveal stagger-3">
+              <strong data-i18n="loginPage.benefit3Title">Collector notes</strong>
+              <span data-i18n="loginPage.benefit3Copy">Store preferred paper pairings, wash recipes, and quiet mood references for each series.</span>
+            </div>
+          </div>
+        </section>
+        <section class="form-panel reveal stagger-1">
+          <div class="panel-kicker" data-i18n="loginPage.formLabel">ACCOUNT</div>
+          <h3 data-i18n="loginPage.formTitle">Sign in</h3>
+          <p class="form-copy" data-i18n="loginPage.formIntro">Use your email and password to continue into your LUMORA studio account.</p>
+          <div class="status-banner" id="loginStatus"><div><strong data-i18n="loginPage.statusTitle">Almost there</strong><div class="status-copy" data-i18n="loginPage.statusCopy">Enter a valid email and a password to continue into your studio.</div></div></div>
+          <form class="form-stack" id="loginForm" novalidate>
+            <label class="field full">
+              <span class="field-label" data-i18n="loginPage.emailLabel">EMAIL</span>
+              <input class="field-control" type="email" name="email" data-i18n="loginPage.emailPlaceholder" data-i18n-attr="placeholder" placeholder="studio@lumora.com" />
+              <span class="field-message"></span>
+            </label>
+            <label class="field full">
+              <span class="field-label" data-i18n="loginPage.passwordLabel">PASSWORD</span>
+              <input class="field-control" type="password" name="password" data-i18n="loginPage.passwordPlaceholder" data-i18n-attr="placeholder" placeholder="Enter your password" />
+              <span class="field-message"></span>
+            </label>
+            <div class="inline-meta">
+              <label class="checkline"><input type="checkbox" checked /> <span data-i18n="loginPage.remember">Keep me signed in on this device</span></label>
+              <button class="text-link" type="button" data-i18n="loginPage.forgot">FORGOT PASSWORD</button>
+            </div>
+            <div class="auth-form-actions">
+              <button class="btn" type="submit" id="loginSubmit" data-i18n="loginPage.submit">SIGN IN</button>
+              <div class="auth-secondary">
+                <button class="text-link" type="button" data-target="signup" data-i18n="loginPage.createAccount">CREATE ACCOUNT</button>
+                <span class="helper-note" data-i18n="loginPage.feedbackHint">Validation appears inline as you type.</span>
+              </div>
+            </div>
+            <div class="divider-line" data-i18n="loginPage.or">OR CONTINUE WITH</div>
+            <div class="ghost-row">
+              <button class="ghost-btn" type="button" data-i18n="loginPage.apple">APPLE</button>
+              <button class="ghost-btn" type="button" data-i18n="loginPage.google">GOOGLE</button>
+            </div>
+            <p class="microcopy" data-i18n="loginPage.signup">New to LUMORA? Create an account to save palettes and move through checkout faster.</p>
+          </form>
+        </section>
+      </div>
+    </main>
+  </section>
+  <section id="signup" class="page" data-nav-i18n="nav.signup" data-nav-default="SIGNUP" data-nav-hidden="true">
+    <main class="subpage">
+      <div class="auth-layout">
+        <section class="feature-panel reveal">
+          <div class="panel-kicker" data-i18n="signupPage.label">NEW ACCOUNT</div>
+          <h2 class="panel-title" data-i18n="signupPage.title">Build a private studio account.</h2>
+          <p class="panel-copy" data-i18n="signupPage.intro">Create an account to save favorite palettes, reorder archived pigments, and keep a calm overview of your evolving collection.</p>
+          <div class="process-strip reveal stagger-1">
+            <div class="process-step active"><b>01</b><span data-i18n="signupPage.stepProfile">Profile</span></div>
+            <div class="process-step"><b>02</b><span data-i18n="signupPage.stepPreferences">Preferences</span></div>
+            <div class="process-step"><b>03</b><span data-i18n="signupPage.stepStudio">Studio access</span></div>
+          </div>
+          <div class="benefit-list">
+            <div class="benefit-item reveal stagger-1">
+              <strong data-i18n="signupPage.benefit1Title">Faster checkout</strong>
+              <span data-i18n="signupPage.benefit1Copy">Store delivery details and payment preferences for your next curated order.</span>
+            </div>
+            <div class="benefit-item reveal stagger-2">
+              <strong data-i18n="signupPage.benefit2Title">Saved references</strong>
+              <span data-i18n="signupPage.benefit2Copy">Keep wash notes, favorite papers, and chosen palettes in a quiet dashboard.</span>
+            </div>
+            <div class="benefit-item reveal stagger-3">
+              <strong data-i18n="signupPage.benefit3Title">Order memory</strong>
+              <span data-i18n="signupPage.benefit3Copy">Review past pigment sets and reorder the tones that shaped your recent work.</span>
+            </div>
+          </div>
+        </section>
+        <section class="form-panel reveal stagger-1">
+          <div class="panel-kicker" data-i18n="signupPage.formLabel">REGISTER</div>
+          <h3 data-i18n="signupPage.formTitle">Create account</h3>
+          <p class="form-copy" data-i18n="signupPage.formIntro">A few details are enough to open your LUMORA studio profile.</p>
+          <div class="status-banner" id="signupStatus"><div><strong data-i18n="signupPage.statusTitle">A calm start</strong><div class="status-copy" data-i18n="signupPage.statusCopy">Use a valid email and confirm your password to create the account.</div></div></div>
+          <form class="form-stack" id="signupForm" novalidate>
+            <div class="field-grid">
+              <label class="field">
+                <span class="field-label" data-i18n="signupPage.firstNameLabel">FIRST NAME</span>
+                <input class="field-control" type="text" name="firstName" data-i18n="signupPage.firstNamePlaceholder" data-i18n-attr="placeholder" placeholder="Avery" />
+                <span class="field-message"></span>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="signupPage.lastNameLabel">LAST NAME</span>
+                <input class="field-control" type="text" name="lastName" data-i18n="signupPage.lastNamePlaceholder" data-i18n-attr="placeholder" placeholder="Mori" />
+                <span class="field-message"></span>
+              </label>
+            </div>
+            <label class="field full">
+              <span class="field-label" data-i18n="signupPage.emailLabel">EMAIL</span>
+              <input class="field-control" type="email" name="email" data-i18n="signupPage.emailPlaceholder" data-i18n-attr="placeholder" placeholder="studio@lumora.com" />
+              <span class="field-message"></span>
+            </label>
+            <div class="field-grid">
+              <label class="field">
+                <span class="field-label" data-i18n="signupPage.passwordLabel">PASSWORD</span>
+                <input class="field-control" type="password" name="password" data-i18n="signupPage.passwordPlaceholder" data-i18n-attr="placeholder" placeholder="Create a password" />
+                <span class="field-message"></span>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="signupPage.confirmPasswordLabel">CONFIRM PASSWORD</span>
+                <input class="field-control" type="password" name="confirmPassword" data-i18n="signupPage.confirmPasswordPlaceholder" data-i18n-attr="placeholder" placeholder="Repeat password" />
+                <span class="field-message"></span>
+              </label>
+            </div>
+            <label class="checkline"><input type="checkbox" checked /> <span data-i18n="signupPage.newsletter">Send me occasional palette releases and studio notes.</span></label>
+            <div class="auth-form-actions">
+              <button class="btn" type="submit" id="signupSubmit" data-i18n="signupPage.submit">CREATE ACCOUNT</button>
+              <div class="auth-secondary">
+                <button class="text-link" type="button" data-target="login" data-i18n="signupPage.backToLogin">BACK TO LOGIN</button>
+                <span class="helper-note" data-i18n="signupPage.feedbackHint">We'll only use this as a prototype profile.</span>
+              </div>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  </section>
+  <section id="checkout" class="page" data-nav-i18n="nav.checkout" data-nav-default="CHECKOUT" data-nav-hidden="true">
+    <main class="subpage">
+      <div class="checkout-layout">
+        <section class="form-panel reveal">
+          <div class="panel-kicker" data-i18n="checkoutPage.label">CHECKOUT</div>
+          <h2 class="panel-title" data-i18n="checkoutPage.title">Complete your order with calm precision.</h2>
+          <p class="panel-copy" data-i18n="checkoutPage.intro">This prototype simulates a refined payment flow with delivery details, payment method selection, and a quiet order summary.</p>
+          <div class="process-strip reveal stagger-1">
+            <div class="process-step active"><b>01</b><span data-i18n="checkoutPage.stepDelivery">Delivery</span></div>
+            <div class="process-step active"><b>02</b><span data-i18n="checkoutPage.stepPayment">Payment</span></div>
+            <div class="process-step"><b>03</b><span data-i18n="checkoutPage.stepReceipt">Receipt</span></div>
+          </div>
+          <div class="status-banner" id="checkoutStatus"><div><strong data-i18n="checkoutPage.statusTitle">Ready when you are</strong><div class="status-copy" data-i18n="checkoutPage.statusCopy">Fill in the delivery and card fields to simulate a completed purchase.</div></div></div>
+          <form class="form-stack" id="checkoutForm" novalidate>
+            <div class="field-grid">
+              <label class="field">
+                <span class="field-label" data-i18n="checkoutPage.firstNameLabel">FIRST NAME</span>
+                <input class="field-control" type="text" name="firstName" data-i18n="checkoutPage.firstNamePlaceholder" data-i18n-attr="placeholder" placeholder="Avery" />
+                <span class="field-message"></span>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="checkoutPage.lastNameLabel">LAST NAME</span>
+                <input class="field-control" type="text" name="lastName" data-i18n="checkoutPage.lastNamePlaceholder" data-i18n-attr="placeholder" placeholder="Mori" />
+                <span class="field-message"></span>
+              </label>
+              <label class="field full">
+                <span class="field-label" data-i18n="checkoutPage.emailLabel">EMAIL</span>
+                <input class="field-control" type="email" name="email" data-i18n="checkoutPage.checkoutEmailPlaceholder" data-i18n-attr="placeholder" placeholder="studio@lumora.com" />
+                <span class="field-message"></span>
+              </label>
+              <label class="field full">
+                <span class="field-label" data-i18n="checkoutPage.addressLabel">ADDRESS</span>
+                <input class="field-control" type="text" name="address" data-i18n="checkoutPage.addressPlaceholder" data-i18n-attr="placeholder" placeholder="Via delle Arti 18" />
+                <span class="field-message"></span>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="checkoutPage.cityLabel">CITY</span>
+                <input class="field-control" type="text" name="city" data-i18n="checkoutPage.cityPlaceholder" data-i18n-attr="placeholder" placeholder="Milan" />
+                <span class="field-message"></span>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="checkoutPage.postcodeLabel">POSTCODE</span>
+                <input class="field-control" type="text" name="postcode" data-i18n="checkoutPage.postcodePlaceholder" data-i18n-attr="placeholder" placeholder="20121" />
+                <span class="field-message"></span>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="checkoutPage.shippingLabel">SHIPPING</span>
+                <select class="field-control" name="shipping">
+                  <option data-i18n="checkoutPage.shippingStandard">Standard studio delivery</option>
+                  <option data-i18n="checkoutPage.shippingExpress">Express insured courier</option>
+                </select>
+                <span class="field-message"></span>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="checkoutPage.countryLabel">COUNTRY</span>
+                <select class="field-control" name="country">
+                  <option data-i18n="checkoutPage.countryItaly">Italy</option>
+                  <option data-i18n="checkoutPage.countryFrance">France</option>
+                  <option data-i18n="checkoutPage.countryJapan">Japan</option>
+                </select>
+                <span class="field-message"></span>
+              </label>
+            </div>
+            <div class="payment-methods">
+              <div class="pay-option">
+                <div>
+                  <strong data-i18n="checkoutPage.cardTitle">Card payment</strong>
+                  <small data-i18n="checkoutPage.cardCopy">VISA / MASTERCARD / AMEX</small>
+                </div>
+                <span class="badge" data-i18n="checkoutPage.recommended">RECOMMENDED</span>
+              </div>
+              <div class="pay-option">
+                <div>
+                  <strong data-i18n="checkoutPage.paypalTitle">PayPal</strong>
+                  <small data-i18n="checkoutPage.paypalCopy">Fast checkout for returning collectors</small>
+                </div>
+                <span class="muted small">01</span>
+              </div>
+            </div>
+            <div class="field-grid">
+              <label class="field full">
+                <span class="field-label" data-i18n="checkoutPage.cardNumberLabel">CARD NUMBER</span>
+                <input class="field-control" type="text" name="cardNumber" placeholder="4242 4242 4242 4242" />
+                <span class="field-message"></span>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="checkoutPage.expiryLabel">EXPIRY</span>
+                <input class="field-control" type="text" name="expiry" placeholder="08 / 28" />
+                <span class="field-message"></span>
+              </label>
+              <label class="field">
+                <span class="field-label" data-i18n="checkoutPage.cvcLabel">CVC</span>
+                <input class="field-control" type="text" name="cvc" placeholder="204" />
+                <span class="field-message"></span>
+              </label>
+            </div>
+            <button class="btn" type="submit" id="checkoutSubmit" data-i18n="checkoutPage.payNow">PAY EUR 72</button>
+            <p class="microcopy" data-i18n="checkoutPage.securityNote">Payments are shown as a visual prototype only. No real transaction is processed in this demo.</p>
+          </form>
+        </section>
+        <aside class="summary-panel reveal stagger-1">
+          <div class="summary-head">
+            <div>
+              <div class="panel-kicker" data-i18n="checkoutPage.summaryLabel">ORDER SUMMARY</div>
+              <h3 data-i18n="checkoutPage.summaryTitle">Atmosphere Six</h3>
+            </div>
+            <span class="badge" data-i18n="checkoutPage.summaryBadge">CURATED SET</span>
+          </div>
+          <div class="summary-list">
+            <div class="summary-box">
+              <strong data-i18n="checkoutPage.summarySetTitle">Signature collection</strong>
+              <span data-i18n="checkoutPage.summarySetCopy">Six restrained pigments selected for mineral softness, shadow depth, and controlled luminosity.</span>
+            </div>
+            <div class="summary-box">
+              <strong data-i18n="checkoutPage.summaryIncludesTitle">Included in this order</strong>
+              <span data-i18n="checkoutPage.summaryIncludesCopy">Atmosphere Six palette, archival swatch card, studio care insert, and padded presentation wrap.</span>
+            </div>
+          </div>
+          <div class="order-line"><span data-i18n="checkoutPage.lineSubtotal">Subtotal</span><span>EUR 72</span></div>
+          <div class="order-line"><span data-i18n="checkoutPage.lineShipping">Shipping</span><span>EUR 8</span></div>
+          <div class="order-line"><span data-i18n="checkoutPage.lineTax">Estimated tax</span><span>EUR 6</span></div>
+          <div class="summary-total"><span data-i18n="checkoutPage.lineTotal">Total</span><span>EUR 86</span></div>
+          <div class="mini-note">
+            <div class="panel-kicker" data-i18n="checkoutPage.dispatchLabel">DISPATCH</div>
+            <p class="microcopy" data-i18n="checkoutPage.dispatchCopy">Orders placed before 14:00 CET ship within two studio days with careful protective wrapping.</p>
+          </div>
+          <div class="cta-row" style="margin-top:0">
+            <button class="btn secondary" type="button" data-target="products" data-i18n="checkoutPage.backToShop">RETURN TO PRODUCTS</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </section>
+  <section id="success" class="page" data-nav-i18n="nav.success" data-nav-default="SUCCESS" data-nav-hidden="true">
+    <main class="subpage">
+      <div class="success-layout">
+        <section class="success-visual reveal">
+          <div class="success-mark">✓</div>
+        </section>
+        <section class="success-copy reveal stagger-1">
+          <div class="panel-kicker" data-i18n="successPage.label">ORDER COMPLETE</div>
+          <h2 data-i18n="successPage.title">Your order is placed with quiet confidence.</h2>
+          <p class="panel-copy" data-i18n="successPage.intro">A confirmation email is on its way, and your Atmosphere Six set is being prepared with the same measured care as the rest of the studio line.</p>
+          <div class="success-meta">
+            <div class="success-stat"><span data-i18n="successPage.orderNumber">Order number</span><strong id="successOrderNumber">#LM-2048</strong></div>
+            <div class="success-stat"><span data-i18n="successPage.dispatchWindow">Dispatch window</span><strong data-i18n="successPage.dispatchValue">Within two studio days</strong></div>
+            <div class="success-stat"><span data-i18n="successPage.emailSent">Confirmation sent to</span><strong id="successEmail">studio@lumora.com</strong></div>
+          </div>
+          <div class="cta-row">
+            <button class="btn" type="button" data-target="account" data-i18n="successPage.accountCta">VIEW ACCOUNT</button>
+            <button class="btn secondary" type="button" data-target="products" data-i18n="successPage.productsCta">RETURN TO PRODUCTS</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </section>
+  <section id="account" class="page" data-nav-i18n="nav.account" data-nav-default="ACCOUNT" data-nav-hidden="true">
+    <main class="subpage">
+      <div class="account-layout">
+        <section class="account-hero reveal">
+          <div class="panel-kicker" data-i18n="accountPage.label">PRIVATE STUDIO</div>
+          <h2 class="account-title" data-i18n="accountPage.title">A quiet dashboard for your palettes and orders.</h2>
+          <p class="panel-copy" data-i18n="accountPage.intro">Your profile collects saved tones, current orders, and recent studio notes without losing the restrained feel of the brand.</p>
+          <div class="account-strip">
+            <div>
+              <div class="panel-kicker" data-i18n="accountPage.memberLabel">MEMBER</div>
+              <strong id="accountMemberName">Avery Mori</strong>
+            </div>
+            <div>
+              <div class="panel-kicker" data-i18n="accountPage.emailLabel">EMAIL</div>
+              <span id="accountMemberEmail">studio@lumora.com</span>
+            </div>
+            <button class="btn secondary" type="button" data-target="products" data-i18n="accountPage.shopCta">BROWSE PRODUCTS</button>
+          </div>
+        </section>
+        <div class="account-grid">
+          <section class="dashboard-card reveal stagger-1">
+            <h3 data-i18n="accountPage.ordersTitle">Recent orders</h3>
+            <div class="order-list">
+              <div class="order-item"><div><b>#LM-2048</b><span data-i18n="accountPage.orderOne">Atmosphere Six with archival swatch card.</span></div><strong data-i18n="accountPage.orderOneStatus">Preparing dispatch</strong></div>
+              <div class="order-item"><div><b>#LM-1937</b><span data-i18n="accountPage.orderTwo">Quiet Tones Box reordered for the studio shelf.</span></div><strong data-i18n="accountPage.orderTwoStatus">Delivered</strong></div>
+            </div>
+          </section>
+          <section class="dashboard-card reveal stagger-2">
+            <h3 data-i18n="accountPage.palettesTitle">Saved palettes</h3>
+            <div class="palette-list">
+              <div class="palette-item"><div><b data-i18n="accountPage.paletteOneTitle">Night wash study</b><span data-i18n="accountPage.paletteOneCopy">Night Slate, Ash Grey, and Dust Rose for restrained evening gradients.</span></div></div>
+              <div class="palette-item"><div><b data-i18n="accountPage.paletteTwoTitle">Mineral morning set</b><span data-i18n="accountPage.paletteTwoCopy">Stone Beige, Quiet Olive, and Moss Shadow for muted landscape textures.</span></div></div>
+            </div>
+          </section>
+          <section class="dashboard-card reveal stagger-3">
+            <h3 data-i18n="accountPage.activityTitle">Studio activity</h3>
+            <div class="stat-grid">
+              <div class="stat-item"><div><b data-i18n="accountPage.activityOneTitle">Saved swatches</b><span data-i18n="accountPage.activityOneCopy">12 archived references ready for reorder.</span></div></div>
+              <div class="stat-item"><div><b data-i18n="accountPage.activityTwoTitle">Preferred paper</b><span data-i18n="accountPage.activityTwoCopy">Cold press cotton, soft grain, neutral white.</span></div></div>
+              <div class="stat-item"><div><b data-i18n="accountPage.activityThreeTitle">Next restock</b><span data-i18n="accountPage.activityThreeCopy">Mist Series and Atmosphere Six arriving next week.</span></div></div>
+            </div>
+          </section>
+          <section class="dashboard-card reveal stagger-4">
+            <h3 data-i18n="accountPage.notesTitle">Collector notes</h3>
+            <div class="card-stack">
+              <div class="summary-box">
+                <strong data-i18n="accountPage.noteOneTitle">Current studio mood</strong>
+                <span data-i18n="accountPage.noteOneCopy">Working with quieter contrasts, long washes, and restrained paper texture.</span>
+              </div>
+              <div class="summary-box">
+                <strong data-i18n="accountPage.noteTwoTitle">Suggested next step</strong>
+                <span data-i18n="accountPage.noteTwoCopy">Pair Atmosphere Six with the Mineral Study Set for broader low-chroma range.</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <footer class="footer"><div class="footer-inner"><div><div class="brand" style="font-size:16px">LUMORA</div><div style="margin-top:8px; color:rgba(255,255,255,.35)" data-i18n="footer.tagline">Fine Watercolors for Quiet Expression</div></div><div class="footer-links"><span data-i18n="footer.instagram">INSTAGRAM</span><span data-i18n="footer.email">EMAIL</span><span data-i18n="footer.inquiry">INQUIRY</span></div></div></footer>
+
+  <script src="translations.js?v=20260407-7"></script>
+  <script>
+    const pages = [...document.querySelectorAll('.page')];
+    const nav = document.getElementById('nav');
+    const langRoot = document.querySelector('.lang');
+    const langBtn = document.querySelector('.lang-btn');
+    const translations = window.LUMORA_TRANSLATIONS || {};
+    const languageNames = window.LUMORA_LANGUAGE_NAMES || {};
+    const pageConfigs = pages.map((page) => ({
+      id: page.id,
+      navI18n: page.dataset.navI18n,
+      navDefault: page.dataset.navDefault || page.id.toUpperCase(),
+      hidden: page.dataset.navHidden === 'true'
+    }));
+    let currentLang = localStorage.getItem('lumora-language') || 'en';
+    const appState = {
+      memberName: 'Avery Mori',
+      memberEmail: 'studio@lumora.com',
+      lastOrderNumber: '#LM-2048'
+    };
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      if (!el.dataset.i18nDefault) {
+        el.dataset.i18nDefault = el.dataset.i18nAttr ? (el.getAttribute(el.dataset.i18nAttr) || '') : el.textContent.trim();
+      }
+    });
+
+    function getValue(obj, path) {
+      if (!obj || !path) return undefined;
+      return path.split('.').reduce((acc, key) => (acc && acc[key] !== undefined ? acc[key] : undefined), obj);
+    }
+
+    function t(path, fallback = '') {
+      return getValue(translations[currentLang], path) ?? getValue(translations.en, path) ?? fallback;
+    }
+
+    function renderDynamicState() {
+      const accountName = document.getElementById('accountMemberName');
+      const accountEmail = document.getElementById('accountMemberEmail');
+      const successEmail = document.getElementById('successEmail');
+      const successOrder = document.getElementById('successOrderNumber');
+      if (accountName) accountName.textContent = appState.memberName;
+      if (accountEmail) accountEmail.textContent = appState.memberEmail;
+      if (successEmail) successEmail.textContent = appState.memberEmail;
+      if (successOrder) successOrder.textContent = appState.lastOrderNumber;
+    }
+
+    function buildNav() {
+      nav.innerHTML = '';
+      pageConfigs.filter((page) => !page.hidden).forEach((page) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'nav-link' + (document.querySelector('.page.active')?.id === page.id ? ' active' : '');
+        btn.textContent = getValue(translations[currentLang], page.navI18n) || getValue(translations.en, page.navI18n) || page.navDefault;
+        btn.dataset.target = page.id;
+        nav.appendChild(btn);
+      });
+    }
+
+    function syncHeaderActions(activeKey) {
+      const normalized = activeKey === 'signup' || activeKey === 'account' ? 'login' : activeKey === 'success' ? 'checkout' : activeKey;
+      document.querySelectorAll('.header-mini-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.target === normalized);
+      });
+    }
+
+    function applyTranslations() {
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const translated = getValue(translations[currentLang], el.dataset.i18n) ?? getValue(translations.en, el.dataset.i18n) ?? el.dataset.i18nDefault;
+        if (translated === undefined) return;
+        if (el.dataset.i18nAttr) {
+          el.setAttribute(el.dataset.i18nAttr, translated);
+          return;
+        }
+        el.textContent = translated;
+      });
+      document.documentElement.lang = currentLang;
+      langBtn.textContent = `${getValue(translations[currentLang], 'ui.language') || 'Language'} · ${languageNames[currentLang] || 'English'}`;
+      document.querySelectorAll('.lang-option').forEach((option) => {
+        const isActive = option.dataset.lang === currentLang;
+        option.classList.toggle('active', isActive);
+        option.setAttribute('aria-pressed', String(isActive));
+      });
+      buildNav();
+      syncHeaderActions(document.querySelector('.page.active')?.id);
+      renderDynamicState();
+    }
+
+    function setLanguage(lang) {
+      if (!translations[lang]) return;
+      currentLang = lang;
+      localStorage.setItem('lumora-language', lang);
+      applyTranslations();
+      langRoot.classList.remove('open');
+      langBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function setPage(key) {
+      pages.forEach((p) => {
+        const isActive = p.id === key;
+        p.classList.toggle('active', isActive);
+        p.querySelectorAll('.reveal').forEach((el) => {
+          io.unobserve(el);
+          el.classList.remove('in-view');
+        });
+      });
+      [...nav.querySelectorAll('button')].forEach((btn) => btn.classList.toggle('active', btn.dataset.target === key));
+      syncHeaderActions(key);
+      langRoot.classList.remove('open');
+      langBtn.setAttribute('aria-expanded', 'false');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      requestAnimationFrame(observeReveals);
+      renderDynamicState();
+    }
+
+    function setFieldState(input, state, message = '') {
+      const field = input.closest('.field');
+      if (!field) return;
+      field.classList.remove('is-invalid', 'is-valid');
+      if (state) field.classList.add(state === 'invalid' ? 'is-invalid' : 'is-valid');
+      const messageEl = field.querySelector('.field-message');
+      if (messageEl) messageEl.textContent = message;
+    }
+
+    function showStatus(id, type, show) {
+      const status = document.getElementById(id);
+      if (!status) return;
+      status.classList.remove('success', 'error', 'show');
+      if (show) status.classList.add('show', type);
+    }
+
+    function validateEmail(value) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+    }
+
+    function validateField(input, valid, message) {
+      setFieldState(input, valid ? 'valid' : 'invalid', valid ? '' : message);
+      return valid;
+    }
+
+    function startLoading(button) {
+      if (!button) return;
+      button.classList.add('is-loading');
+      button.disabled = true;
+    }
+
+    function stopLoading(button) {
+      if (!button) return;
+      button.classList.remove('is-loading');
+      button.disabled = false;
+    }
+
+    function formatCardNumber(value) {
+      return value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+    }
+
+    function formatExpiry(value) {
+      const digits = value.replace(/\D/g, '').slice(0, 4);
+      if (digits.length <= 2) return digits;
+      return `${digits.slice(0, 2)} / ${digits.slice(2)}`;
+    }
+
+    function deriveName(first, last, email) {
+      const composed = `${first || ''} ${last || ''}`.trim();
+      if (composed) return composed;
+      const local = (email || '').split('@')[0] || 'Studio Member';
+      return local.replace(/[._-]+/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+    }
+
+    function generateOrderNumber() {
+      return `#LM-${Math.floor(1000 + Math.random() * 9000)}`;
+    }
+
+    function validateLoginForm(targetInput = null) {
+      const form = document.getElementById('loginForm');
+      const email = form.elements.email;
+      const password = form.elements.password;
+      const focusedOnly = !!targetInput;
+      let valid = true;
+      if (!focusedOnly || targetInput === email) valid = validateField(email, validateEmail(email.value), t('validation.email', 'Enter a valid email address.')) && valid;
+      if (!focusedOnly || targetInput === password) valid = validateField(password, password.value.trim().length >= 6, t('validation.passwordShort', 'Use at least 6 characters.')) && valid;
+      if (!focusedOnly) showStatus('loginStatus', valid ? 'success' : 'error', !valid);
+      return valid;
+    }
+
+    function validateSignupForm(targetInput = null) {
+      const form = document.getElementById('signupForm');
+      const firstName = form.elements.firstName;
+      const lastName = form.elements.lastName;
+      const email = form.elements.email;
+      const password = form.elements.password;
+      const confirmPassword = form.elements.confirmPassword;
+      const focusedOnly = !!targetInput;
+      let valid = true;
+      if (!focusedOnly || targetInput === firstName) valid = validateField(firstName, firstName.value.trim().length >= 2, t('validation.name', 'Please enter at least 2 characters.')) && valid;
+      if (!focusedOnly || targetInput === lastName) valid = validateField(lastName, lastName.value.trim().length >= 2, t('validation.name', 'Please enter at least 2 characters.')) && valid;
+      if (!focusedOnly || targetInput === email) valid = validateField(email, validateEmail(email.value), t('validation.email', 'Enter a valid email address.')) && valid;
+      if (!focusedOnly || targetInput === password) valid = validateField(password, password.value.trim().length >= 8, t('validation.password', 'Use at least 8 characters.')) && valid;
+      if (!focusedOnly || targetInput === confirmPassword) valid = validateField(confirmPassword, confirmPassword.value === password.value && confirmPassword.value.trim().length >= 8, t('validation.passwordMatch', 'Passwords do not match.')) && valid;
+      if (!focusedOnly) showStatus('signupStatus', valid ? 'success' : 'error', !valid);
+      return valid;
+    }
+
+    function validateCheckoutForm(targetInput = null) {
+      const form = document.getElementById('checkoutForm');
+      const email = form.elements.email;
+      const firstName = form.elements.firstName;
+      const lastName = form.elements.lastName;
+      const address = form.elements.address;
+      const city = form.elements.city;
+      const postcode = form.elements.postcode;
+      const cardNumber = form.elements.cardNumber;
+      const expiry = form.elements.expiry;
+      const cvc = form.elements.cvc;
+      const focusedOnly = !!targetInput;
+      let valid = true;
+      if (!focusedOnly || targetInput === firstName) valid = validateField(firstName, firstName.value.trim().length >= 2, t('validation.name', 'Please enter at least 2 characters.')) && valid;
+      if (!focusedOnly || targetInput === lastName) valid = validateField(lastName, lastName.value.trim().length >= 2, t('validation.name', 'Please enter at least 2 characters.')) && valid;
+      if (!focusedOnly || targetInput === email) valid = validateField(email, validateEmail(email.value), t('validation.email', 'Enter a valid email address.')) && valid;
+      if (!focusedOnly || targetInput === address) valid = validateField(address, address.value.trim().length >= 6, t('validation.required', 'This field is required.')) && valid;
+      if (!focusedOnly || targetInput === city) valid = validateField(city, city.value.trim().length >= 2, t('validation.required', 'This field is required.')) && valid;
+      if (!focusedOnly || targetInput === postcode) valid = validateField(postcode, postcode.value.replace(/\s/g, '').length >= 4, t('validation.postcode', 'Enter a valid postal code.')) && valid;
+      if (!focusedOnly || targetInput === cardNumber) valid = validateField(cardNumber, cardNumber.value.replace(/\D/g, '').length === 16, t('validation.cardNumber', 'Enter a valid 16-digit card number.')) && valid;
+      if (!focusedOnly || targetInput === expiry) valid = validateField(expiry, /^\d{2}\s\/\s\d{2}$/.test(expiry.value.trim()), t('validation.expiry', 'Use MM / YY format.')) && valid;
+      if (!focusedOnly || targetInput === cvc) valid = validateField(cvc, /^\d{3,4}$/.test(cvc.value.trim()), t('validation.cvc', 'Enter a valid CVC.')) && valid;
+      if (!focusedOnly) showStatus('checkoutStatus', valid ? 'success' : 'error', !valid);
+      return valid;
+    }
+
+    function bindRealtimeValidation(formId, validator) {
+      const form = document.getElementById(formId);
+      if (!form) return;
+      form.querySelectorAll('.field-control').forEach((input) => {
+        input.addEventListener('input', () => {
+          if (!input.value.trim()) {
+            setFieldState(input, '', '');
+            return;
+          }
+          validator(input);
+        });
+        input.addEventListener('blur', () => validator(input));
+        input.addEventListener('change', () => validator(input));
+      });
+    }
+
+    function submitWithDelay(button, callback) {
+      startLoading(button);
+      setTimeout(() => {
+        stopLoading(button);
+        callback();
+      }, 760);
+    }
+
+    function setupInteractiveForms() {
+      const loginForm = document.getElementById('loginForm');
+      const signupForm = document.getElementById('signupForm');
+      const checkoutForm = document.getElementById('checkoutForm');
+      if (loginForm) {
+        loginForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          if (!validateLoginForm()) return;
+          const email = loginForm.elements.email.value.trim();
+          submitWithDelay(document.getElementById('loginSubmit'), () => {
+            appState.memberEmail = email;
+            appState.memberName = deriveName('', '', email);
+            showStatus('loginStatus', 'success', false);
+            setPage('account');
+          });
+        });
+      }
+      if (signupForm) {
+        signupForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          if (!validateSignupForm()) return;
+          submitWithDelay(document.getElementById('signupSubmit'), () => {
+            appState.memberName = deriveName(signupForm.elements.firstName.value.trim(), signupForm.elements.lastName.value.trim(), signupForm.elements.email.value.trim());
+            appState.memberEmail = signupForm.elements.email.value.trim();
+            showStatus('signupStatus', 'success', false);
+            setPage('account');
+          });
+        });
+      }
+      if (checkoutForm) {
+        checkoutForm.elements.cardNumber.addEventListener('input', (event) => {
+          event.target.value = formatCardNumber(event.target.value);
+        });
+        checkoutForm.elements.expiry.addEventListener('input', (event) => {
+          event.target.value = formatExpiry(event.target.value);
+        });
+        checkoutForm.elements.cvc.addEventListener('input', (event) => {
+          event.target.value = event.target.value.replace(/\D/g, '').slice(0, 4);
+        });
+        checkoutForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          if (!validateCheckoutForm()) return;
+          submitWithDelay(document.getElementById('checkoutSubmit'), () => {
+            appState.memberName = deriveName(checkoutForm.elements.firstName.value.trim(), checkoutForm.elements.lastName.value.trim(), checkoutForm.elements.email.value.trim());
+            appState.memberEmail = checkoutForm.elements.email.value.trim();
+            appState.lastOrderNumber = generateOrderNumber();
+            showStatus('checkoutStatus', 'success', false);
+            setPage('success');
+          });
+        });
+      }
+      bindRealtimeValidation('loginForm', validateLoginForm);
+      bindRealtimeValidation('signupForm', validateSignupForm);
+      bindRealtimeValidation('checkoutForm', validateCheckoutForm);
+    }
+
+    document.addEventListener('click', (event) => {
+      const langOption = event.target.closest('.lang-option');
+      if (langOption) {
+        setLanguage(langOption.dataset.lang);
+        return;
+      }
+      const targetButton = event.target.closest('[data-target]');
+      if (targetButton) {
+        setPage(targetButton.dataset.target);
+        return;
+      }
+      if (event.target.closest('.lang-btn')) {
+        const isOpen = langRoot.classList.toggle('open');
+        langBtn.setAttribute('aria-expanded', String(isOpen));
+        return;
+      }
+      if (!event.target.closest('.lang')) {
+        langRoot.classList.remove('open');
+        langBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        langRoot.classList.remove('open');
+        langBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    const glow = document.getElementById('glow');
+    window.addEventListener('mousemove', (e) => {
+      const x = (e.clientX / window.innerWidth - 0.5) * 32;
+      const y = (e.clientY / window.innerHeight - 0.5) * 24;
+      if (glow) glow.style.transform = `translate(calc(8vw + ${x}px), calc(6vh + ${y}px))`;
+    });
+
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) entry.target.classList.add('in-view');
+      });
+    }, { threshold: 0.16 });
+
+    function observeReveals() {
+      document.querySelectorAll('.page.active .reveal').forEach((el) => io.observe(el));
+    }
+
+    if (!translations[currentLang]) currentLang = 'en';
+    applyTranslations();
+    renderDynamicState();
+    setupInteractiveForms();
+    observeReveals();
+  </script>
+</body>
+</html>
